@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "author": "tensiometru-esp32s3",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "builder": "rust-nostd-esp"
+      }
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -120,
+      "left": 250,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    }
+  ],
+  "connections": [
+    ["esp:8", "oled:SCL", "green", []],
+    ["esp:9", "oled:SDA", "blue", []],
+    ["esp:3V3.1", "oled:VCC", "red", []],
+    ["esp:GND.1", "oled:GND", "black", []]
+  ]
+}

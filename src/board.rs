@@ -1,4 +1,8 @@
-use crate::display::OLedDisplay;
+use crate::{
+    display::{OLedDisplay, ScreenState},
+    error::ErrorType,
+    ntc_driver::Ntc,
+};
 use esp_hal::{
     Blocking,
     clock::CpuClock,
@@ -12,6 +16,7 @@ type BoardDisplayInterface = I2CInterface<I2c<'static, Blocking>>;
 
 pub struct Board {
     display: OLedDisplay<BoardDisplayInterface>,
+    ntc: Ntc<'static>,
 }
 
 impl Board {
@@ -25,21 +30,24 @@ impl Board {
             loop {}
         }
 
-        if let Err(error) = board.display.render() {
-            esp_println::println!("OLED rendering failed: {:?}", error);
-            loop {}
-        }
-
+        board.display.set_state(ScreenState::Measurement);
         loop {
             let delay_start = Instant::now();
 
-			board.display.render().unwrap();
+            if let Err(error) = board.render() {
+                esp_println::println!("OLED rendering failed: {:?}", error);
+                board
+                    .display
+                    .set_state(ScreenState::Error(ErrorType::DisplayError));
+            }
 
             while delay_start.elapsed() < Duration::from_millis(500) {}
         }
     }
 
     fn new(peripherals: Peripherals) -> Self {
+        let ntc = Ntc::new(peripherals.ADC1, peripherals.GPIO1);
+
         let i2c = match I2c::new(peripherals.I2C0, I2cConfig::default()) {
             Ok(i2c) => i2c.with_sda(peripherals.GPIO9).with_scl(peripherals.GPIO8),
             Err(error) => {
@@ -57,6 +65,15 @@ impl Board {
         let _gpio31 = peripherals.GPIO31;
         let _gpio32 = peripherals.GPIO32;
 
-        Self { display }
+        Self { display, ntc }
+    }
+
+    fn render(&mut self) -> Result<(), display_interface::DisplayError> {
+        let temperature = match self.display.state() {
+            ScreenState::Measurement => Some(self.ntc.read_temperature()),
+            ScreenState::Startup | ScreenState::Error(_) => None,
+        };
+
+        self.display.render(temperature)
     }
 }

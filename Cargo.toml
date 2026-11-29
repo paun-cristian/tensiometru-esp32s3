@@ -9,7 +9,7 @@ name = "tensiometru-esp32s3"
 path = "./src/bin/main.rs"
 
 [dependencies]
-esp-hal = { version = "~1.2.2", features = ["esp32s3"] }
+esp-hal = { version = "~1.2.2", features = ["esp32s3", "unstable"] }
 
 
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3"] }
@@ -17,8 +17,10 @@ esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3"] }
 critical-section = "1.2.0"
 esp-println = { version = "0.18.0", features = ["esp32s3"] }
 embedded-graphics = "0.8.1"
+heapless = "0.8.0"
 ssd1306 = "0.10.0"
 display-interface = "0.5.0"
+libm = "0.2.16"
 
 
 # For fine tuning these settings, please refer to https://doc.rust-lang.org/cargo/reference/profiles.html

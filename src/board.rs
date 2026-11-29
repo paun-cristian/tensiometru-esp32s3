@@ -5,9 +5,10 @@ use crate::{
 };
 use esp_hal::{
     Blocking,
+    analog::adc::{Adc, AdcCalBasic, AdcConfig, Attenuation},
     clock::CpuClock,
     i2c::master::{Config as I2cConfig, I2c},
-    peripherals::Peripherals,
+    peripherals::{ADC1, Peripherals},
     time::{Duration, Instant},
 };
 use ssd1306::{I2CDisplayInterface, prelude::I2CInterface};
@@ -16,6 +17,7 @@ type BoardDisplayInterface = I2CInterface<I2c<'static, Blocking>>;
 
 pub struct Board {
     display: OLedDisplay<BoardDisplayInterface>,
+    adc: Adc<'static, ADC1<'static>, Blocking>,
     ntc: Ntc<'static>,
 }
 
@@ -46,7 +48,13 @@ impl Board {
     }
 
     fn new(peripherals: Peripherals) -> Self {
-        let ntc = Ntc::new(peripherals.ADC1, peripherals.GPIO1);
+        let mut adc_config = AdcConfig::new();
+        let ntc_pin = adc_config.enable_pin_with_cal::<_, AdcCalBasic<ADC1<'static>>>(
+            peripherals.GPIO1,
+            Attenuation::_11dB,
+        );
+        let adc = Adc::new(peripherals.ADC1, adc_config);
+        let ntc = Ntc::new(ntc_pin);
 
         let i2c = match I2c::new(peripherals.I2C0, I2cConfig::default()) {
             Ok(i2c) => i2c.with_sda(peripherals.GPIO9).with_scl(peripherals.GPIO8),
@@ -65,12 +73,12 @@ impl Board {
         let _gpio31 = peripherals.GPIO31;
         let _gpio32 = peripherals.GPIO32;
 
-        Self { display, ntc }
+        Self { display, adc, ntc }
     }
 
     fn render(&mut self) -> Result<(), display_interface::DisplayError> {
         let temperature = match self.display.state() {
-            ScreenState::Measurement => Some(self.ntc.read_temperature()),
+            ScreenState::Measurement => Some(self.ntc.read_temperature(&mut self.adc)),
             ScreenState::Startup | ScreenState::Error(_) => None,
         };
 

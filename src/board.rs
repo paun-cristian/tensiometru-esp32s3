@@ -1,4 +1,5 @@
 use crate::{
+    actuators::Actuators,
     display::{OLedDisplay, ScreenState},
     error::ErrorType,
     ntc_driver::Ntc,
@@ -19,6 +20,7 @@ pub struct Board {
     display: OLedDisplay<BoardDisplayInterface>,
     adc: Adc<'static, ADC1<'static>, Blocking>,
     ntc: Ntc<'static>,
+    actuators: Actuators<'static>,
 }
 
 impl Board {
@@ -32,9 +34,11 @@ impl Board {
             loop {}
         }
 
+		board.actuators.close_e_valve();
         board.display.set_state(ScreenState::Measurement);
         loop {
             let delay_start = Instant::now();
+			
 
             if let Err(error) = board.render() {
                 esp_println::println!("OLED rendering failed: {:?}", error);
@@ -55,6 +59,7 @@ impl Board {
         );
         let adc = Adc::new(peripherals.ADC1, adc_config);
         let ntc = Ntc::new(ntc_pin);
+        let actuators = Actuators::new(peripherals.GPIO4, peripherals.GPIO5);
 
         let i2c = match I2c::new(peripherals.I2C0, I2cConfig::default()) {
             Ok(i2c) => i2c.with_sda(peripherals.GPIO9).with_scl(peripherals.GPIO8),
@@ -73,7 +78,12 @@ impl Board {
         let _gpio31 = peripherals.GPIO31;
         let _gpio32 = peripherals.GPIO32;
 
-        Self { display, adc, ntc }
+        Self {
+            display,
+            adc,
+            ntc,
+            actuators,
+        }
     }
 
     fn render(&mut self) -> Result<(), display_interface::DisplayError> {

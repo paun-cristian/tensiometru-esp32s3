@@ -556,7 +556,7 @@ impl<'d> Ntc<'d> {
 
     pub fn read_temperature(&mut self, adc: &mut Adc<'d, ADC1<'d>, Blocking>) -> f64 {
         let adc_value = adc.read_blocking(&mut self.pin);
-		let corrected_adc_value = ADC_LUT[adc_value as usize];
+        let _corrected_adc_value = ADC_LUT[adc_value as usize];
         esp_println::println!("ADC value: {}", adc_value);
         adc_to_temperature(f64::from(adc_value))
     }
